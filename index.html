@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Barbería Dunga</title>
-<meta name="claude:search" content="Demo de una app de reservas para una barbería, en negro y azul. El cliente escoge servicio, día y una hora libre, deja su nombre y celular y confirma; también ve solo sus propias citas y una tarjeta de fidelidad. Parecido a una página de reservas tipo Booksy o Calendly.">
+<meta name="claude:search" content="Demo de una app de reservas para una barbería, en negro y azul. El cliente escoge servicio, día y una hora libre, deja su nombre y celular y confirma; también ve solo sus propias citas y una tarjeta de fidelidad. Incluye promociones, reseñas con estrellas, lista de espera, aviso de la próxima cita, botón para repetir el último corte y Cómo llegar en Google Maps. Parecido a una página de reservas tipo Booksy o Calendly.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Work+Sans:wght@400;500;700&display=swap" rel="stylesheet">
@@ -122,6 +122,19 @@ nav{position:fixed;left:0;right:0;bottom:0;z-index:10;background:#000;border-top
 nav a{flex:1;max-width:180px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 10px;text-decoration:none;font-size:13px;color:var(--soft)}
 nav a[aria-current=page]{color:var(--sky)}
 nav svg{width:24px;height:24px}
+.next{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#13234a;border:2px solid var(--sky);border-radius:16px;padding:14px 16px;margin-top:16px}
+.next b{color:var(--sky)}
+.promo,.rev{padding:16px;border-radius:16px;border:1px solid var(--line);background:var(--card)}
+.promo.hoy{border-color:var(--sky);background:#13234a}
+.promo.hoy .tag{background:var(--blue);color:#fff}
+.stars{color:#ffc94d;letter-spacing:2px}
+.rate{display:flex;gap:6px;justify-content:center;margin:10px 0 16px}
+.rate button{width:52px;height:52px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-size:28px;line-height:1;color:#4a5266}
+.rate button[aria-pressed=true]{color:#ffc94d;border-color:#ffc94d}
+textarea{font:16px "Work Sans",sans-serif;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:90px;resize:vertical}
+.wait{margin-top:14px;padding:14px;border:1px dashed var(--sky);border-radius:14px}
+.acts2{display:flex;flex-direction:column;align-items:flex-end}
+.acts2 .linkbtn{min-height:36px;text-align:right}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
 </style>
@@ -137,6 +150,7 @@ nav svg{width:24px;height:24px}
 
 <main>
 <section id="v-inicio">
+  <div class="wrap" id="nextBox" hidden></div>
   <div class="hero band">
     <div class="wrap">
       <div>
@@ -148,6 +162,7 @@ nav svg{width:24px;height:24px}
         <div class="cta">
           <a class="btn" href="#servicios">Reservar cita</a>
           <a class="btn o" href="https://wa.me/573503400628">Escribir por WhatsApp</a>
+          <a class="btn o" id="mapsHero" href="#" target="_blank" rel="noopener">Cómo llegar</a>
         </div>
       </div>
       <svg viewBox="0 0 520 420" role="img" aria-label="Ilustración de una silla de barbero junto a un poste de barbería, con un espejo en una pared azul">
@@ -190,6 +205,13 @@ nav svg{width:24px;height:24px}
     </div>
   </div>
 
+  <div class="band" id="promosBand" hidden style="padding-top:0">
+    <div class="wrap">
+      <h2>Promociones</h2>
+      <div class="grid" id="promos"></div>
+    </div>
+  </div>
+
   <div class="band" id="servicios" style="padding-top:0">
     <div class="wrap">
       <h2>Servicios</h2>
@@ -209,6 +231,14 @@ nav svg{width:24px;height:24px}
     </div>
   </div>
 
+  <div class="band" id="revBand" hidden>
+    <div class="wrap">
+      <h2>Lo que dicen los clientes</h2>
+      <p id="revAvg"></p>
+      <div class="grid" id="revs"></div>
+    </div>
+  </div>
+
   <div class="info band">
     <div class="wrap">
       <div><h2>Horario</h2><div class="hours" id="hours"></div></div>
@@ -216,6 +246,7 @@ nav svg{width:24px;height:24px}
         <h2>Dónde estamos</h2>
         <p>Calle 20 # 15-30, barrio Centro.<br>Frente al parque principal.</p>
         <p class="muted small">La dirección es de ejemplo.</p>
+        <a class="btn" id="mapsInfo" href="#" target="_blank" rel="noopener">Cómo llegar (Google Maps)</a>
       </div>
     </div>
   </div>
@@ -226,6 +257,9 @@ nav svg{width:24px;height:24px}
     <h2>Mis citas</h2>
     <p class="muted small" id="citasNote"></p>
     <div id="mine"></div>
+    <h2 id="pastT" style="margin-top:32px" hidden>Tus cortes anteriores</h2>
+    <p class="muted small" id="pastNote" hidden>Vuelve a pedir tu corte de siempre con un toque, o cuéntanos cómo te fue.</p>
+    <div id="past"></div>
   </div>
 </section>
 
@@ -233,6 +267,9 @@ nav svg{width:24px;height:24px}
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT">
   <div class="panel" id="panel"></div>
+</div>
+<div class="sheet" id="rsheet" role="dialog" aria-modal="true" aria-labelledby="rT">
+  <div class="panel" id="rpanel"></div>
 </div>
 
 <nav aria-label="Secciones">
@@ -286,12 +323,28 @@ const svcOf=id=>SVCS.find(s=>s.id===id)||{n:"Servicio",p:0,m:30};
 const barbOf=id=>BARBERS.find(b=>b.id===id)||{n:"Barbero"};
 const SOLO=()=>BARBERS.length===1;
 const conB=(id,sep=" con ")=>SOLO()?"":sep+barbOf(id).n;
+// Dirección para el botón "Cómo llegar" (cámbiala por la real o ponla en config.js como direccion)
+const ADDRESS=CFG.direccion||"Calle 20 # 15-30, Centro, Caucasia, Antioquia";
+const MAPS="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(ADDRESS);
+const tomK=()=>keyOfU(new Date(dateOf(todayKey()).getTime()+864e5));
+const isUp=c=>c.date>todayKey()||(c.date===todayKey()&&c.min>=nowMin()-60);
+const byWhen=(a,b)=>(a.date+String(a.min).padStart(4,"0")).localeCompare(b.date+String(b.min).padStart(4,"0"));
+const stars=n=>"★".repeat(n)+"☆".repeat(5-n);
+const plural=d=>DAYN[d].toLowerCase()+(DAYN[d].endsWith("s")?"":"s");
+const DEMO_PROMOS=[
+  {title:"Martes de cejas",detail:"Cejas y diseño a mitad de precio con cualquier corte.",weekday:2},
+  {title:"Niños entre semana",detail:"Corte niño a $10.000 de lunes a jueves antes de las 3:00 p. m.",weekday:null},
+  {title:"Sábado de barba",detail:"Toalla caliente gratis con el Corte + barba.",weekday:6}
+];
+const DEMO_REVS=[["Carlos",5,"Excelente el fade, muy puntual."],["Jhon",5,"El mejor barbero de Caucasia, siempre salgo bien."],["Sebastián",4,"Buen corte, a veces toca esperar un poquito."],["Mateo",5,"Reservé por la página y me atendieron a la hora exacta."]];
+let PROMOS=[],REVS=null,RT=null;
 
 const load=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 let citas=load("dunga-citas",[]);
 let bloqueos=load("dunga-bloqueos",[]);
 let sellos=load("dunga-sellos",0);
+let myRevs=load("dunga-resenas",{});
 
 /* horas ocupadas: [{b,k,s,e,kind}] */
 let BUSY=[];
@@ -342,6 +395,46 @@ async function loadCatalog(){
   HOURS=Array.from({length:7},(_,i)=>{const r=hh.data.find(x=>x.weekday===i);return r&&r.opens&&r.closes?[tm(r.opens),tm(r.closes)]:null});
 }
 
+async function loadExtras(){
+  if(!REAL){
+    PROMOS=DEMO_PROMOS;
+    const list=[...Object.values(myRevs).map(r=>({client_name:r.name,rating:r.rating,comment:r.comment})),...DEMO_REVS.map(([client_name,rating,comment])=>({client_name,rating,comment}))];
+    REVS={list,total:list.length+38,avg:4.8};return}
+  const [p,r]=await Promise.all([db.from("promos").select("*").eq("active",true).order("sort"),db.rpc("public_reviews")]);
+  PROMOS=p.error?[]:(p.data||[]);
+  REVS=r.error||!r.data?.length?null:{list:r.data,total:+r.data[0].total,avg:+r.data[0].avg_rating};
+}
+function renderExtras(){
+  $("mapsHero").href=$("mapsInfo").href=MAPS;
+  const nx=citas.filter(isUp).sort(byWhen)[0],show=!!nx&&(nx.date===todayKey()||nx.date===tomK());
+  $("nextBox").hidden=!show;
+  if(show)$("nextBox").innerHTML=`<div class="next"><span>Tu cita es <b>${nx.date===todayKey()?"hoy":"mañana"}</b> a las <b>${hm(nx.min)}</b> · ${esc(svcOf(nx.svc).n)}<br><span class="small muted">Si no puedes venir, cancélala en Mis citas para que otro aproveche la hora.</span></span><a class="btn" href="#citas">Ver mi cita</a></div>`;
+  const td=dow(todayKey()),pr=[...PROMOS].sort((a,b)=>(b.weekday===td)-(a.weekday===td));
+  $("promosBand").hidden=!pr.length;
+  $("promos").innerHTML=pr.map(p=>`<div class="promo ${p.weekday===td?"hoy":""}"><span class="tag">${p.weekday==null?"Todos los días":p.weekday===td?"¡Hoy!":"Los "+plural(p.weekday)}</span><h3 style="font-size:24px;margin:8px 0 4px">${esc(p.title)}</h3><p class="muted small" style="margin:0">${esc(p.detail)}</p></div>`).join("");
+  $("revBand").hidden=!REVS;
+  if(REVS){
+    $("revAvg").innerHTML=`<span class="stars">${stars(Math.round(REVS.avg))}</span> <b>${REVS.avg.toFixed(1)}</b> de 5 · ${REVS.total} reseña${REVS.total===1?"":"s"}`;
+    $("revs").innerHTML=REVS.list.slice(0,6).map(r=>`<div class="rev"><div class="stars">${stars(r.rating)}</div>${r.comment?`<p style="margin:6px 0">“${esc(r.comment)}”</p>`:""}<b class="small">${esc(r.client_name||"Cliente")}</b></div>`).join("");
+  }
+}
+
+/* calificar el corte */
+function openRate(id){const c=citas.find(x=>x.id===id);if(!c)return;RT={id,rating:myRevs[id]?.rating||0,comment:myRevs[id]?.comment||"",err:"",sending:false,done:false};renderRate()}
+function closeRate(){RT=null;renderRate()}
+function renderRate(){
+  $("rsheet").classList.toggle("on",!!RT);document.body.style.overflow=RT||S.bk?"hidden":"";
+  if(!RT){$("rpanel").innerHTML="";return}
+  const c=citas.find(x=>x.id===RT.id),s=svcOf(c?.svc);
+  const head=t=>`<div class="ph"><h3 id="rT" style="font-size:26px;margin:0">${t}</h3><button class="x" data-rclose aria-label="Cerrar">×</button></div>`;
+  if(RT.done){$("rpanel").innerHTML=head("¡Gracias!")+`<div class="ok"><p class="stars" style="font-size:32px">${stars(RT.rating)}</p><p>Tu reseña ya se ve en la página. Nos ayuda mucho.</p><button class="btn full" data-rclose>Listo</button></div>`;return}
+  $("rpanel").innerHTML=head("¿Cómo te fue?")+`<p class="muted">${esc(s.n)} · ${esc(longDate(c.date))}</p>
+  <div class="rate" role="group" aria-label="Estrellas">${[1,2,3,4,5].map(n=>`<button data-star="${n}" aria-pressed="${RT.rating>=n}" aria-label="${n} estrella${n>1?"s":""}">★</button>`).join("")}</div>
+  <form id="rForm"><label>Cuéntanos algo (opcional)<textarea id="rCom" maxlength="300" placeholder="Ej: muy buen fade, puntual">${esc(RT.comment)}</textarea></label>
+  ${RT.err?`<p class="err">${esc(RT.err)}</p>`:""}
+  <button class="btn full" type="submit" ${!RT.rating||RT.sending?"disabled":""}>${RT.sending?"Enviando…":RT.rating?"Enviar reseña":"Toca las estrellas"}</button></form>`;
+}
+
 /* estado */
 let S={view:"inicio",cat:"Todos",bk:null,name:"",phone:"",pB:"alex",pD:null};
 window.claude?.hot?.snapshot?.(()=>S);
@@ -369,6 +462,7 @@ function renderInicio(){
   const n=sellos%10;
   $("stamps").innerHTML=Array.from({length:10},(_,i)=>`<span class="stamp ${i<n?"on":""}">${i===9?"Gratis":i+1}</span>`).join("");
   $("loyalTxt").textContent=n?`Llevas ${n} de 10 sellos.`:"Reserva tu primera cita y se marca tu primer sello.";
+  renderExtras();
   const td=dow(todayKey());
   $("hours").innerHTML=[1,2,3,4,5,6,0].map(i=>`<div class="${i===td?"today":""}"><span>${DAYN[i]}${i===td?" (hoy)":""}</span><span>${HOURS[i]?`${hm(HOURS[i][0])} – ${hm(HOURS[i][1])}`:"Cerrado"}</span></div>`).join("");
 }
@@ -400,6 +494,7 @@ function renderSheet(){
     <div class="lbl">Horas libres · ${esc(longDate(bk.date))}</div>
     ${bk.err?`<p class="err">${esc(bk.err)}</p>`:""}
     ${sl.length?`<div class="slots">${sl.map(x=>`<button class="slot" data-t="${x.t}" data-who="${esc(x.who)}" aria-pressed="${bk.min===x.t}">${hm(x.t)}</button>`).join("")}</div>`:`<div class="empty">No quedan horas libres ese día. Prueba con otro día u otro barbero.</div>`}
+    ${!HOURS[dow(bk.date)]?"":sl.length?`<p class="small muted" style="margin:14px 0 0">¿Ninguna hora te sirve? <button class="linkbtn" data-act="wait">Anótate en la lista de espera</button></p>`:`<div class="wait"><b>Este día está lleno.</b><p class="small muted" style="margin:4px 0 10px">Anótate y si alguien cancela, la barbería te escribe por WhatsApp.</p><button class="btn full" data-act="wait">Avísame si se libera una hora</button></div>`}
     <div class="foot"><button class="btn full" data-act="next" ${bk.min==null?"disabled":""}>${bk.min==null?"Escoge una hora":"Continuar · "+hm(bk.min)}</button></div>`;
     p.querySelector('.day[aria-pressed=true]')?.scrollIntoView({inline:"nearest",block:"nearest"});
   }else if(bk.step==="form"){
@@ -410,6 +505,18 @@ function renderSheet(){
     <p class="muted small">Lo usamos solo para confirmar tu cita por WhatsApp.</p>
     ${bk.err?`<p class="err">${esc(bk.err)}</p>`:""}
     <button class="btn full" type="submit" ${bk.sending?"disabled":""}>${bk.sending?"Reservando…":"Confirmar mi cita"}</button></form>`;
+  }else if(bk.step==="wait"){
+    p.innerHTML=head("Lista de espera")+sum+
+    `<div class="sum"><div><b>${esc(longDate(bk.date))}</b><div class="muted small">Si se libera una hora ese día, te escribimos por WhatsApp.</div></div><button class="linkbtn" data-act="back">Cambiar</button></div>
+    <form id="wForm"><label>Tu nombre<input id="fName" required maxlength="60" autocomplete="given-name" value="${esc(S.name)}"></label>
+    <label>Tu celular<input id="fPhone" required type="tel" inputmode="numeric" autocomplete="tel" placeholder="300 123 4567" value="${esc(S.phone)}"></label>
+    ${bk.err?`<p class="err">${esc(bk.err)}</p>`:""}
+    <button class="btn full" type="submit" ${bk.sending?"disabled":""}>${bk.sending?"Anotando…":"Anotarme"}</button></form>`;
+  }else if(bk.step==="waitok"){
+    p.innerHTML=head("¡Quedaste anotado!")+
+    `<div class="ok"><div class="big"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="m5 12 5 5 9-10"/></svg></div>
+    <p>Estás en la lista de espera para el <b>${esc(longDate(bk.date))}</b>. Si alguien cancela, te escribimos por WhatsApp.</p>
+    <button class="btn full" data-act="close">Entendido</button></div>`;
   }else{
     const c=citas.find(c=>c.id===bk.id);
     if(!c){closeBk();return}
@@ -426,11 +533,15 @@ function renderSheet(){
 
 /* mis citas */
 function renderCitas(){
-  const up=citas.filter(c=>c.date>todayKey()||(c.date===todayKey()&&c.min>=nowMin()-60)).sort((a,b)=>(a.date+pad(a.min).padStart(4,"0")).localeCompare(b.date+pad(b.min).padStart(4,"0")));
+  const up=citas.filter(isUp).sort(byWhen),past=citas.filter(c=>!isUp(c)).sort(byWhen).reverse().slice(0,8);
   $("citasNote").textContent=REAL?"Aquí ves las citas que reservaste desde este celular.":"En esta demo las citas se guardan solo en este celular o computador.";
   $("mine").innerHTML=up.length?up.map(c=>{const s=svcOf(c.svc);return `<div class="item"><div class="when"><span class="small">${fmt(c.date,{month:"short"}).replace(".","")}</span><b>${dateOf(c.date).getUTCDate()}</b></div>
     <div class="grow"><b>${esc(s.n)}</b><div class="muted small">${hm(c.min)}${esc(conB(c.barber," · "))} · ${money(s.p)}</div></div>
-    <button class="linkbtn" data-cancel="${esc(c.id)}">Cancelar</button></div>`}).join(""):`<div class="empty">Todavía no tienes citas.<br><a class="btn" style="margin-top:14px" href="#servicios">Reservar una</a></div>`;
+    <button class="linkbtn" data-cancel="${esc(c.id)}">Cancelar</button></div>`}).join(""):`<div class="empty">No tienes citas pendientes.<br><a class="btn" style="margin-top:14px" href="#servicios">Reservar una</a></div>`;
+  $("pastT").hidden=$("pastNote").hidden=!past.length;
+  $("past").innerHTML=past.map(c=>{const s=svcOf(c.svc),rv=myRevs[c.id];return `<div class="item"><div class="when"><span class="small">${fmt(c.date,{month:"short"}).replace(".","")}</span><b>${dateOf(c.date).getUTCDate()}</b></div>
+    <div class="grow"><b>${esc(s.n)}</b><div class="muted small">${hm(c.min)} · ${money(s.p)}</div>${rv?`<div class="stars small">${stars(rv.rating)}</div>`:""}</div>
+    <div class="acts2"><button class="linkbtn" data-again="${esc(c.svc)}">Reservar lo mismo</button><button class="linkbtn" data-rate="${esc(c.id)}">${rv?"Cambiar reseña":"Calificar ★"}</button></div></div>`}).join("");
 }
 
 function render(){
@@ -451,12 +562,17 @@ function route(){
 document.addEventListener("click",async e=>{
   const t=e.target.closest("button");if(!t)return;
   const d=t.dataset,bk=S.bk;
+  if(d.again){const id=d.again;history.replaceState(null,"","#inicio");S.view="inicio";render();openBk(id);return}
+  if(d.rate){openRate(d.rate);return}
+  if(d.star&&RT){RT.comment=$("rCom")?.value??RT.comment;RT.rating=+d.star;RT.err="";renderRate();return}
+  if("rclose" in d){closeRate();return}
   if(d.cat){S.cat=d.cat;renderInicio()}
   else if(d.svc)openBk(d.svc);
   else if(d.act==="close")closeBk();
   else if(d.act==="back"){bk.step="pick";bk.err="";renderSheet()}
   else if(d.act==="next"&&bk.min!=null){bk.step="form";bk.err="";renderSheet();$("fName").focus()}
   else if(d.act==="mine"){closeBk();location.hash="citas"}
+  else if(d.act==="wait"){bk.step="wait";bk.err="";renderSheet();$("fName").focus()}
   else if(d.barber){bk.barber=d.barber;bk.min=null;bk.err="";renderSheet()}
   else if(d.day){bk.date=d.day;bk.min=null;bk.err="";renderSheet()}
   else if(d.t){bk.min=+d.t;bk.who=d.who;renderSheet()}
@@ -469,6 +585,30 @@ document.addEventListener("click",async e=>{
   }
 });
 $("sheet").addEventListener("click",e=>{if(e.target.id==="sheet")closeBk()});
+$("rsheet").addEventListener("click",e=>{if(e.target.id==="rsheet")closeRate()});
+addEventListener("keydown",e=>{if(e.key==="Escape"&&RT)closeRate()});
+document.addEventListener("input",e=>{if(e.target.id==="rCom"&&RT)RT.comment=e.target.value});
+document.addEventListener("submit",async e=>{
+  if(e.target.id==="rForm"){e.preventDefault();
+    const c=citas.find(x=>x.id===RT.id);if(!c||!RT.rating)return;
+    RT.comment=$("rCom").value.trim();
+    if(REAL){RT.sending=true;RT.err="";renderRate();
+      const {error}=await db.rpc("leave_review",{p_id:c.id,p_token:c.token,p_rating:RT.rating,p_comment:RT.comment});
+      RT.sending=false;if(error){RT.err=error.message||"No se pudo enviar. Intenta de nuevo.";renderRate();return}}
+    myRevs[c.id]={rating:RT.rating,comment:RT.comment,name:String(c.name||"").split(" ")[0]};save("dunga-resenas",myRevs);
+    RT.done=true;renderRate();
+    try{await loadExtras()}catch{}
+    renderCitas();renderExtras();
+  }else if(e.target.id==="wForm"){e.preventDefault();
+    const bk=S.bk,name=$("fName").value.trim(),phone=$("fPhone").value.replace(/\D/g,"");
+    if(name.length<2){bk.err="Escribe tu nombre.";renderSheet();return}
+    if(phone.length<7){bk.err="Escribe un celular válido.";renderSheet();return}
+    if(REAL){bk.sending=true;bk.err="";renderSheet();
+      const {error}=await db.rpc("join_waitlist",{p_day:bk.date,p_service:bk.svc,p_name:name,p_phone:phone});
+      bk.sending=false;if(error){bk.err=error.message||"No se pudo anotar. Intenta de nuevo.";renderSheet();return}}
+    bk.step="waitok";renderSheet();
+  }
+});
 addEventListener("keydown",e=>{if(e.key==="Escape"&&S.bk)closeBk()});
 document.addEventListener("input",e=>{if(e.target.id==="fName")S.name=e.target.value;if(e.target.id==="fPhone")S.phone=e.target.value});
 document.addEventListener("submit",async e=>{
@@ -514,6 +654,7 @@ async function start(d){
       $("demoTag").textContent="Reserva en línea";
     }catch(err){console.error(err);$("demoTag").textContent="Sin conexión · modo demo"}
   }
+  try{await loadExtras()}catch(err){console.error(err)}
   await loadBusy();
   route();
   setInterval(()=>{status();if(REAL)loadBusy().then(()=>S.bk?.step==="pick"&&renderSheet())},60000);
