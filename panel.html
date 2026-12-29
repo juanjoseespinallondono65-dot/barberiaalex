@@ -118,7 +118,7 @@ input{font:16px "Work Sans",sans-serif;min-height:48px;padding:0 12px;border-rad
     <div class="lbl">Día</div><div class="row" id="pDays"></div>
     <div class="stats">
       <div><b id="sN">0</b><span class="small muted">citas</span></div>
-      <div><b id="sDone">0</b><span class="small muted">atendidas</span></div>
+      <div><b id="sDone">0</b><span class="small muted">motilados</span></div>
       <div><b id="sMoney">$0</b><span class="small muted">por cobrar</span></div>
     </div>
     <p class="muted small" id="pSum"></p>
@@ -230,7 +230,7 @@ const toISO=(k,min)=>`${k}T${pad(Math.floor(min/60))}:${pad(min%60)}:00-05:00`;
 const minOf=s=>{const d=bog(Date.parse(s));return d.getUTCHours()*60+d.getUTCMinutes()};
 const hm=min=>{const h=Math.floor(min/60),m=min%60,hh=h%12||12;return `${hh}:${pad(m)} ${h<12?"a. m.":"p. m."}`};
 const fmt=(k,o)=>dateOf(k).toLocaleDateString("es-CO",{timeZone:"UTC",...o});
-const STATUS={reservada:"Reservada",atendida:"Atendida",no_vino:"No vino",cancelada:"Cancelada"};
+const STATUS={reservada:"Reservada",atendida:"Motilado",no_vino:"No vino",cancelada:"Cancelada"};
 
 let SVCS=[],BARBERS=[],HOURS=[],APPTS=[],BLOCKS=[];
 const conB=(id,sep=" con ")=>BARBERS.length===1?"":sep+(BARBERS.find(b=>b.id===id)?.name||"tu barbero");
@@ -283,7 +283,7 @@ function render(){
       const msg=`Hola ${a.client_name}, te escribimos de Barbería Dunga por tu cita de ${s?.name||"corte"} el ${fmt(P.k,{weekday:"long",day:"numeric",month:"long"})} a las ${hm(it.t)}.`;
       return `<div class="ag cita ${esc(a.status)}"><time>${hm(it.t)}</time><span class="grow"><b>${esc(a.client_name)}</b><div class="small">${esc(s?.name||a.service_id)} · ${s?money(s.price):""} · ${esc(a.client_phone)}</div></span><span class="tag">${STATUS[a.status]||esc(a.status)}</span>
       <div class="acts"><a class="btn o sm" href="https://wa.me/${esc(wa)}?text=${encodeURIComponent(msg)}">WhatsApp</a>
-      ${a.status==="reservada"?`<button class="btn sm" data-st="atendida" data-id="${esc(a.id)}">Atendida</button><button class="btn o sm" data-st="no_vino" data-id="${esc(a.id)}">No vino</button><button class="btn o sm" data-st="cancelada" data-id="${esc(a.id)}">Cancelar</button>`:`<button class="btn o sm" data-st="reservada" data-id="${esc(a.id)}">Deshacer</button>`}</div></div>`}
+      ${a.status==="reservada"?`<button class="btn sm" data-st="atendida" data-id="${esc(a.id)}">Ya lo motilé</button><button class="btn o sm" data-st="no_vino" data-id="${esc(a.id)}">No vino</button><button class="btn o sm" data-st="cancelada" data-id="${esc(a.id)}">Cancelar</button>`:`<button class="btn o sm" data-st="reservada" data-id="${esc(a.id)}">Deshacer</button>`}</div></div>`}
     if(it.bl)return `<button class="ag block" data-unblock="${esc(it.bl.id)}"><time>${hm(it.t)}</time><span class="grow muted">Bloqueado</span><span class="tag">Desbloquear</span></button>`;
     return `<button class="ag" data-block="${it.t}"><time>${hm(it.t)}</time><span class="grow">Libre</span><span class="tag">Bloquear</span></button>`;
   }).join("")||`<div class="empty">Ese día la barbería está cerrada.</div>`;
