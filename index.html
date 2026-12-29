@@ -135,6 +135,8 @@ textarea{font:16px "Work Sans",sans-serif;padding:10px 12px;border-radius:12px;b
 .wait{margin-top:14px;padding:14px;border:1px dashed var(--sky);border-radius:14px}
 .acts2{display:flex;flex-direction:column;align-items:flex-end}
 .acts2 .linkbtn{min-height:36px;text-align:right}
+.shop{border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--card);aspect-ratio:4/3;margin:6px 0 8px}
+.shop iframe{display:block;width:100%;height:100%;border:0}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
 </style>
@@ -157,7 +159,7 @@ textarea{font:16px "Work Sans",sans-serif;padding:10px 12px;border-radius:12px;b
         <div class="status"><span class="dot" id="dot"></span><span id="st"></span></div>
         <h1>Barbería Dunga</h1>
         <p class="who" id="who" hidden></p>
-        <p class="muted">Calle 20 # 15-30, Centro · WhatsApp +57 350 340 0628</p>
+        <p class="muted">Calle 30 # 22-12, Caucasia · WhatsApp +57 350 340 0628</p>
         <p>Escoge tu corte y una hora libre. Sin llamar y sin hacer fila.</p>
         <div class="cta">
           <a class="btn" href="#servicios">Reservar cita</a>
@@ -244,8 +246,9 @@ textarea{font:16px "Work Sans",sans-serif;padding:10px 12px;border-radius:12px;b
       <div><h2>Horario</h2><div class="hours" id="hours"></div></div>
       <div>
         <h2>Dónde estamos</h2>
-        <p>Calle 20 # 15-30, barrio Centro.<br>Frente al parque principal.</p>
-        <p class="muted small">La dirección es de ejemplo.</p>
+        <p>Calle 30 # 22-12, Caucasia, Antioquia.</p>
+        <div class="shop"><iframe id="shopView" title="Foto de la fachada de la barbería en Google Street View" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div>
+        <p class="muted small">Así se ve el local desde la calle. Puedes girar la foto con el dedo.</p>
         <a class="btn" id="mapsInfo" href="#" target="_blank" rel="noopener">Cómo llegar (Google Maps)</a>
       </div>
     </div>
@@ -324,8 +327,10 @@ const barbOf=id=>BARBERS.find(b=>b.id===id)||{n:"Barbero"};
 const SOLO=()=>BARBERS.length===1;
 const conB=(id,sep=" con ")=>SOLO()?"":sep+barbOf(id).n;
 // Dirección para el botón "Cómo llegar" (cámbiala por la real o ponla en config.js como direccion)
-const ADDRESS=CFG.direccion||"Calle 20 # 15-30, Centro, Caucasia, Antioquia";
-const MAPS="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(ADDRESS);
+// Ubicación real del local (de Google Maps). Cámbiala aquí si la barbería se muda.
+const SHOP={lat:7.9953945,lng:-75.2013407,heading:-153.7,pitch:-10};
+const MAPS=`https://www.google.com/maps/dir/?api=1&destination=${SHOP.lat},${SHOP.lng}`;
+const VIEW="https://www.google.com/maps/embed?pb=!4v1766900000000!6m8!1m7!1sLTuILEo4VRQU9ma5l2I3Uw!2m2!1d7.995395!2d-75.201341!3f206.31!4f-10.35!5f0.7820865974627469";
 const tomK=()=>keyOfU(new Date(dateOf(todayKey()).getTime()+864e5));
 const isUp=c=>c.date>todayKey()||(c.date===todayKey()&&c.min>=nowMin()-60);
 const byWhen=(a,b)=>(a.date+String(a.min).padStart(4,"0")).localeCompare(b.date+String(b.min).padStart(4,"0"));
@@ -406,6 +411,7 @@ async function loadExtras(){
 }
 function renderExtras(){
   $("mapsHero").href=$("mapsInfo").href=MAPS;
+  if(!$("shopView").src)$("shopView").src=VIEW;
   const nx=citas.filter(isUp).sort(byWhen)[0],show=!!nx&&(nx.date===todayKey()||nx.date===tomK());
   $("nextBox").hidden=!show;
   if(show)$("nextBox").innerHTML=`<div class="next"><span>Tu cita es <b>${nx.date===todayKey()?"hoy":"mañana"}</b> a las <b>${hm(nx.min)}</b> · ${esc(svcOf(nx.svc).n)}<br><span class="small muted">Si no puedes venir, cancélala en Mis citas para que otro aproveche la hora.</span></span><a class="btn" href="#citas">Ver mi cita</a></div>`;
