@@ -378,7 +378,7 @@ async function loadAn(){
   const from=AP==="hoy"?toISO(tk,0):AP==="mes"?toISO(`${y}-${m}-01`,0):toISO(`${y}-01-01`,0);
   $("aPer").innerHTML=[["hoy","Hoy"],["mes","Este mes"],["ano","Este año"]].map(([k,n])=>`<button class="chipd" data-ap="${k}" aria-pressed="${AP===k}">${n}</button>`).join("");
   $("aCards").innerHTML=`<div class="big"><span class="small muted">Cargando…</span></div>`;
-  let rows;try{rows=await fetchRange(from,toISO(tk,1439))}catch(e){$("aCards").innerHTML=`<div class="big">No se pudo cargar. Revisa el internet.</div>`;return}
+  let rows;try{rows=await fetchRange(from,AP==="hoy"?toISO(tk,1439):AP==="mes"?toISO(keyOfU(new Date(Date.UTC(+y,+m,0,12))),1439):toISO(`${y}-12-31`,1439))}catch(e){$("aCards").innerHTML=`<div class="big">No se pudo cargar. Revisa el internet.</div>`;return}
   const price=id=>SVCS.find(s=>s.id===id)?.price||0;
   const done=rows.filter(a=>a.status==="atendida"),nov=rows.filter(a=>a.status==="no_vino").length;
   const pend=rows.filter(a=>a.status==="reservada");
