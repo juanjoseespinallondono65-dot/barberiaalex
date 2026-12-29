@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Panel Barbería Dunga</title>
+<meta name="claude:search" content="Panel privado del barbero: entra con correo y contraseña, ve su agenda del día, marcan citas como atendidas o canceladas, escriben al cliente por WhatsApp y bloquean horas. Fondo negro con azul, pensado para el celular.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Work+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a0a0a;--ink:#eef2f8;--soft:#a9b1c2;--blue:#1f63e0;--sky:#6aa8ff;--line:#232a3a;--card:#11141c;--card2:#171b26}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Work Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Anton,Impact,"Arial Narrow",sans-serif;font-weight:400;line-height:1.05;margin:0 0 .4em}
+h1{font-size:clamp(30px,6vw,44px)}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:inherit}
+.wrap{max-width:820px;margin:0 auto;padding:20px max(16px,4vw) 40px}
+header{background:#000;border-bottom:3px solid var(--blue)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:10px}
+.logo{font-family:Anton,Impact,sans-serif;font-size:22px;text-decoration:none;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:999px;border:0;font-weight:700;background:var(--blue);color:#fff;text-decoration:none}
+.btn.o{background:transparent;box-shadow:inset 0 0 0 2px var(--line)}
+.btn.sm{min-height:44px;padding:0 14px;font-size:14px}
+.btn:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.muted{color:var(--soft)}.small{font-size:14px}
+.err{color:#ff8f8f;font-weight:500}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,4vw,28px)}
+label{display:flex;flex-direction:column;gap:6px;font-weight:500;margin-bottom:14px}
+input{font:16px "Work Sans",sans-serif;min-height:48px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.lbl{font-size:14px;font-weight:700;color:var(--soft);margin:18px 0 10px}
+.row{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
+.row>*{scroll-snap-align:start;flex:none}
+.barb{width:104px;padding:10px 6px;border-radius:14px;border:2px solid var(--line);background:var(--card);text-align:center}
+.av{width:46px;height:46px;border-radius:50%;margin:0 auto 6px;display:grid;place-items:center;font:20px Anton,sans-serif;color:#fff}
+.day{width:62px;padding:8px 0;border-radius:12px;border:2px solid var(--line);background:var(--card);text-align:center}
+.day b{display:block;font-size:20px}
+.barb[aria-pressed=true],.day[aria-pressed=true]{border-color:var(--blue);background:#13234a}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}
+.stats div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.stats b{display:block;font:28px Anton,sans-serif;color:var(--sky)}
+.agenda{display:grid;gap:8px}
+.ag{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);width:100%;text-align:left}
+.ag time{width:96px;flex:none;font-weight:700;white-space:nowrap}
+.ag .grow{flex:1}
+.ag.cita{border-color:var(--blue);background:#13234a;flex-wrap:wrap}
+.ag.cita.atendida{background:var(--card2);border-color:var(--line)}
+.ag.cita.no_vino,.ag.cita.cancelada{opacity:.55}
+.ag.block{opacity:.65}
+.tag{font-size:13px;padding:2px 10px;border-radius:999px;background:var(--card2);color:var(--soft);white-space:nowrap}
+.acts{display:flex;gap:8px;flex-wrap:wrap;width:100%;padding-left:108px}
+@media(max-width:520px){.acts{padding-left:0}}
+.empty{padding:28px;border:1px dashed var(--line);border-radius:16px;text-align:center;color:var(--soft)}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.hbtns{display:flex;gap:8px}
+.demo{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:14px;color:var(--soft);margin:0 0 16px}
+.tabs{display:flex;gap:6px;margin:0 0 18px;border-bottom:1px solid var(--line)}
+.tab{min-height:48px;padding:0 16px;border:0;background:none;color:var(--soft);font-weight:700;border-bottom:3px solid transparent;margin-bottom:-1px}
+.tab[aria-selected=true]{color:var(--ink);border-color:var(--blue)}
+.cnt{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--blue);color:#fff;font-size:13px;margin-left:4px}
+.chipd{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--card)}
+.chipd[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.prog{display:flex;align-items:center;gap:12px;margin:16px 0}
+.bar{flex:1;height:10px;border-radius:999px;background:var(--card2);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--sky);border-radius:999px}
+.rem{flex-wrap:wrap}
+.rem.done{opacity:.6}
+.rem .acts{padding-left:108px}
+@media(max-width:520px){.rem .acts{padding-left:0}}
+.sndbar{background:var(--blue);padding:12px max(16px,4vw)}
+.sndbar .btn{width:100%;max-width:820px;margin:0 auto;display:flex;background:#fff;color:var(--blue)}
+.sndbar p{max-width:820px;margin:8px auto 0;color:#fff;font-size:14px;text-align:center}
+#toasts{position:fixed;top:12px;left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 24px));z-index:30;display:grid;gap:8px}
+.toast{background:#13234a;border:2px solid var(--sky);border-radius:16px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+.toast b{display:block;font:22px Anton,sans-serif;color:var(--sky);margin-bottom:2px}
+.toast .acts{padding:10px 0 0}
+@media(prefers-reduced-motion:no-preference){.toast{animation:in .25s ease-out}@keyframes in{from{transform:translateY(-12px);opacity:0}}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="wrap"><a class="logo" href="index.html">BARBERÍA DUNGA</a><span class="hbtns"><button class="btn o sm" id="snd" hidden>Sonido: sí</button><button class="btn o sm" id="out" hidden>Salir</button></span></div></header>
+<div class="sndbar" id="sndBar" hidden>
+  <button class="btn" id="sndOn">Activar sonido de citas nuevas</button>
+  <p>El celular necesita que toques aquí para poder sonar. También deja la pantalla encendida.</p>
+</div>
+<div id="toasts" aria-live="assertive"></div>
+
+<main class="wrap">
+  <section id="vLogin" hidden>
+    <h1>Panel del barbero</h1>
+    <p class="muted">Entra con el correo y la contraseña que te dio el dueño de la barbería.</p>
+    <form class="card" id="fLogin">
+      <label>Correo<input id="lEmail" type="email" autocomplete="username" required></label>
+      <label>Contraseña<input id="lPass" type="password" autocomplete="current-password" required></label>
+      <p class="err" id="lErr"></p>
+      <button class="btn" type="submit" id="lBtn" style="width:100%">Entrar</button>
+    </form>
+  </section>
+
+  <section id="vMsg" class="empty">Cargando…</section>
+
+  <section id="vPanel" hidden>
+    <p class="demo" id="demoNote" hidden>Demo: los clientes son de ejemplo y cada minuto llega una cita nueva de mentira para que oigas el aviso. Nada se guarda.</p>
+    <div class="tabs" role="tablist">
+      <button role="tab" class="tab" id="tAgenda" aria-selected="true">Agenda</button>
+      <button role="tab" class="tab" id="tRec" aria-selected="false">Recordatorios <span class="cnt" id="recCnt" hidden></span></button>
+    </div>
+  <div id="pAgenda">
+    <div class="top">
+      <h1 id="agT">Agenda</h1>
+      <button class="btn o sm" id="reload">Actualizar</button>
+    </div>
+    <div id="pBarbBox"><div class="lbl">Barbero</div><div class="row" id="pBarb"></div></div>
+    <div class="lbl">Día</div><div class="row" id="pDays"></div>
+    <div class="stats">
+      <div><b id="sN">0</b><span class="small muted">citas</span></div>
+      <div><b id="sDone">0</b><span class="small muted">atendidas</span></div>
+      <div><b id="sMoney">$0</b><span class="small muted">por cobrar</span></div>
+    </div>
+    <p class="muted small" id="pSum"></p>
+    <div class="agenda" id="agenda"></div>
+    <p class="muted small">Toca una hora libre para bloquearla. Las citas nuevas aparecen solas cada 20 segundos.</p>
+  </div>
+  <div id="pRec" hidden>
+    <h1>Recordatorios</h1>
+    <p class="muted">Toca el botón de cada cliente: se abre WhatsApp con el mensaje ya escrito, solo das enviar. Queda marcado como recordado, para no escribirle dos veces al mismo cliente.</p>
+    <div class="row" id="rDays"></div>
+    <div class="prog"><div class="bar"><i id="rBar"></i></div><span id="rSum" class="small muted"></span></div>
+    <div class="agenda" id="rList"></div>
+  </div>
+  </section>
+</main>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+{
+const CFG=window.DUNGA_CONFIG||{};
+const $=id=>document.getElementById(id);
+const show=v=>{for(const x of["vLogin","vMsg","vPanel"])$(x).hidden=x!==v};
+const DEMO=!CFG.url||!CFG.key;
+
+/* Modo demo: una base de datos de mentiras en memoria, con clientes de ejemplo */
+function mockDb(){
+  const pad=n=>String(n).padStart(2,"0"),TZ=-300,now=Date.now();
+  const kOf=ms=>{const d=new Date(ms+TZ*6e4);return `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())}`};
+  const iso=(k,m)=>`${k}T${pad(m/60|0)}:${pad(m%60)}:00-05:00`;
+  const wd=k=>new Date(k+"T12:00:00Z").getUTCDay();
+  const T={
+    services:[["clasico","Corte clásico",15000,30],["fade","Degradado (fade)",18000,40],["cb","Corte + barba",25000,60],["nino","Corte niño",12000,30],["barba","Arreglo de barba",10000,30],["cejas","Cejas y diseño",5000,15],["facial","Limpieza facial",25000,40]].map(([id,name,price,minutes],i)=>({id,name,price,minutes,sort:i,active:true})),
+    barbers:[["alex","Alex","#1f63e0"]].map(([id,name,color],i)=>({id,name,color,sort:i,active:true})),
+    hours:[["09:00","13:00"],["09:00","20:00"],["09:00","20:00"],["09:00","20:00"],["09:00","20:00"],["09:00","21:00"],["08:00","21:00"]].map(([opens,closes],weekday)=>({weekday,opens,closes})),
+    staff:[{user_id:"demo",barber_id:"alex"}],
+    appointments:[],blocks:[]
+  };
+  const NAMES=["Carlos M.","Jhon Fredy","Luis Ángel","Sebastián R.","Mateo","Andrés F.","Camilo","Brayan","Santiago P.","Daniel","Esteban","Julián","Óscar","Kevin D.","Samuel"];
+  let seed=11;const r=()=>(seed=seed*16807%2147483647)/2147483647;
+  const uid=()=>Math.random().toString(36).slice(2,10);
+  const H=k=>{const h=T.hours[wd(k)],t=s=>+s.slice(0,2)*60+ +s.slice(3,5);return[t(h.opens),t(h.closes)]};
+  const free=(k,b,m,len)=>{const s=Date.parse(iso(k,m)),e=s+len*6e4;return !T.appointments.some(a=>a.barber_id===b&&a.status!=="cancelada"&&Date.parse(a.starts_at)<e&&s<Date.parse(a.ends_at))};
+  const add=(k,b,m,svc,created,name,phone)=>{const st=iso(k,m),past=Date.parse(st)<Date.now();
+    T.appointments.push({id:uid(),service_id:svc.id,barber_id:b,starts_at:st,ends_at:new Date(Date.parse(st)+svc.minutes*6e4).toISOString(),
+      client_name:name||NAMES[r()*NAMES.length|0],client_phone:phone||"300555"+pad(r()*100|0)+pad(r()*100|0),
+      status:past?(r()<.85?"atendida":"no_vino"):"reservada",reminded_at:null,cancel_token:uid(),created_at:created})};
+  const old=new Date(now-2*864e5).toISOString();
+  // citas que el visitante reservó en la demo de clientes (mismo navegador)
+  try{for(const c of JSON.parse(localStorage.getItem("dunga-citas")||"[]")){const s=T.services.find(x=>x.id===c.svc);if(s&&c.date&&free(c.date,c.barber,c.min,s.minutes))add(c.date,c.barber,c.min,s,old,c.name,"3001234567")}}catch{}
+  for(let i=-1;i<=3;i++){const k=kOf(now+i*864e5),[o,c]=H(k);
+    for(const b of T.barbers)for(let m=o;m<c;m+=30){if(r()<.36){const s=T.services[r()*T.services.length|0];if(m+s.minutes<=c&&free(k,b.id,m,s.minutes))add(k,b.id,m,s,old)}}}
+  // cada cierto tiempo llega una "cita nueva" para mostrar el aviso
+  function newBooking(){
+    const k=kOf(Date.now()+864e5),[o,c]=H(k),b=T.barbers[r()*T.barbers.length|0].id,s=T.services[r()*4|0];
+    for(let m=o;m+s.minutes<=c;m+=30)if(free(k,b,m,s.minutes)){add(k,b,m,s,new Date().toISOString());return}
+  }
+  class Q{
+    constructor(t){this.t=t;this.f=[];this.op="select";this.o=null;this.n=null;this.one=false;this.head=false}
+    select(_,o={}){this.head=!!o.head;return this}
+    _c(c,v,fn){const d=typeof v==="string"&&/^\d{4}-\d\d-\d\dT/.test(v);this.f.push(x=>{let a=x[c],b=v;if(d){a=Date.parse(a);b=Date.parse(v)}return fn(a,b)});return this}
+    eq(c,v){return this._c(c,v,(a,b)=>a===b)}
+    gte(c,v){return this._c(c,v,(a,b)=>a>=b)}
+    lte(c,v){return this._c(c,v,(a,b)=>a<=b)}
+    gt(c,v){return this._c(c,v,(a,b)=>a>b)}
+    lt(c,v){return this._c(c,v,(a,b)=>a<b)}
+    is(c,v){this.f.push(x=>(x[c]??null)===v);return this}
+    order(c,o={}){this.o=[c,o.ascending!==false];return this}
+    limit(n){this.n=n;return this}
+    maybeSingle(){this.one=true;return this}
+    update(v){this.op="update";this.v=v;return this}
+    insert(v){this.op="insert";this.v=v;return this}
+    delete(){this.op="delete";return this}
+    then(ok,no){return Promise.resolve().then(()=>this.run()).then(ok,no)}
+    run(){
+      const tb=T[this.t];
+      if(this.op==="insert"){const rows=[].concat(this.v).map(x=>({id:uid(),created_at:new Date().toISOString(),...x}));tb.push(...rows);return{data:rows,error:null}}
+      let rows=tb.filter(x=>this.f.every(f=>f(x)));
+      if(this.op==="update"){rows.forEach(x=>Object.assign(x,this.v));return{data:rows,error:null}}
+      if(this.op==="delete"){T[this.t]=tb.filter(x=>!rows.includes(x));return{data:rows,error:null}}
+      if(this.o){const[c,asc]=this.o,key=v=>typeof v==="string"&&/^\d{4}-/.test(v)?Date.parse(v):v;rows=[...rows].sort((a,b)=>(key(a[c])>key(b[c])?1:key(a[c])<key(b[c])?-1:0)*(asc?1:-1))}
+      if(this.n!=null)rows=rows.slice(0,this.n);
+      if(this.head)return{data:null,count:rows.length,error:null};
+      if(this.one)return{data:rows[0]?{...rows[0]}:null,error:null};
+      return{data:rows.map(x=>({...x})),error:null};
+    }
+  }
+  return{
+    from:t=>new Q(t),
+    auth:{getSession:async()=>({data:{session:{user:{id:"demo"}}}}),signInWithPassword:async()=>({error:null}),signOut:async()=>({})},
+    newBooking
+  };
+}
+
+if(!DEMO&&!window.supabase){
+  $("vMsg").textContent="No se pudo cargar la conexión. Revisa internet y vuelve a abrir el panel.";
+}else{
+const db=DEMO?mockDb():supabase.createClient(CFG.url,CFG.key);
+const STEP=30,TZ=-300;
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=n=>"$"+Number(n).toLocaleString("es-CO");
+const pad=n=>String(n).padStart(2,"0");
+const bog=(ms=Date.now())=>new Date(ms+TZ*60000);
+const keyOfU=d=>`${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())}`;
+const todayKey=()=>keyOfU(bog());
+const dateOf=k=>{const[y,m,d]=k.split("-").map(Number);return new Date(Date.UTC(y,m-1,d,12))};
+const days=()=>{const t=dateOf(todayKey());return Array.from({length:21},(_,i)=>keyOfU(new Date(t.getTime()+(i-3)*864e5)))};
+const toISO=(k,min)=>`${k}T${pad(Math.floor(min/60))}:${pad(min%60)}:00-05:00`;
+const minOf=s=>{const d=bog(Date.parse(s));return d.getUTCHours()*60+d.getUTCMinutes()};
+const hm=min=>{const h=Math.floor(min/60),m=min%60,hh=h%12||12;return `${hh}:${pad(m)} ${h<12?"a. m.":"p. m."}`};
+const fmt=(k,o)=>dateOf(k).toLocaleDateString("es-CO",{timeZone:"UTC",...o});
+const STATUS={reservada:"Reservada",atendida:"Atendida",no_vino:"No vino",cancelada:"Cancelada"};
+
+let SVCS=[],BARBERS=[],HOURS=[],APPTS=[],BLOCKS=[];
+const conB=(id,sep=" con ")=>BARBERS.length===1?"":sep+(BARBERS.find(b=>b.id===id)?.name||"tu barbero");
+let P={b:null,k:todayKey()};
+
+async function loadCatalog(){
+  const tm=s=>{if(!s)return null;const[h,m]=s.split(":").map(Number);return h*60+m};
+  const [sv,bb,hh,me]=await Promise.all([
+    db.from("services").select("*"),
+    db.from("barbers").select("*").eq("active",true).order("sort"),
+    db.from("hours").select("*"),
+    db.from("staff").select("*").maybeSingle()
+  ]);
+  if(!me.data)throw new Error("noStaff");
+  SVCS=sv.data||[];BARBERS=bb.data||[];
+  HOURS=Array.from({length:7},(_,i)=>{const r=(hh.data||[]).find(x=>x.weekday===i);return r&&r.opens&&r.closes?[tm(r.opens),tm(r.closes)]:null});
+  P.b=me.data.barber_id&&BARBERS.some(b=>b.id===me.data.barber_id)?me.data.barber_id:BARBERS[0]?.id;
+}
+async function loadDay(){
+  const from=toISO(P.k,0),to=toISO(P.k,1439);
+  const [a,b]=await Promise.all([
+    db.from("appointments").select("*").eq("barber_id",P.b).gte("starts_at",from).lte("starts_at",to).order("starts_at"),
+    db.from("blocks").select("*").eq("barber_id",P.b).lt("starts_at",to).gt("ends_at",from)
+  ]);
+  if(a.error||b.error){$("pSum").textContent="No se pudo cargar la agenda. Revisa la conexión y toca Actualizar.";return}
+  APPTS=a.data;BLOCKS=b.data;
+}
+function render(){
+  $("pBarbBox").hidden=BARBERS.length<2;
+  $("agT").textContent=BARBERS.length===1?`Agenda de ${BARBERS[0].name}`:"Agenda";
+  $("pBarb").innerHTML=BARBERS.map(b=>`<button class="barb" data-pb="${esc(b.id)}" aria-pressed="${P.b===b.id}"><span class="av" style="background:${esc(b.color)}">${esc(b.name[0])}</span>${esc(b.name)}</button>`).join("");
+  $("pDays").innerHTML=days().map(k=>`<button class="day" data-pd="${k}" aria-pressed="${P.k===k}"><span class="small">${k===todayKey()?"Hoy":fmt(k,{weekday:"short"}).replace(".","")}</span><b>${dateOf(k).getUTCDate()}</b></button>`).join("");
+  $("pDays").querySelector("[aria-pressed=true]")?.scrollIntoView({inline:"center",block:"nearest"});
+  const live=APPTS.filter(a=>a.status!=="cancelada");
+  $("sN").textContent=live.length;
+  $("sDone").textContent=APPTS.filter(a=>a.status==="atendida").length;
+  $("sMoney").textContent=money(live.filter(a=>a.status==="reservada").reduce((t,a)=>t+(SVCS.find(s=>s.id===a.service_id)?.price||0),0));
+  $("pSum").textContent=fmt(P.k,{weekday:"long",day:"numeric",month:"long"});
+  const H=HOURS[dateOf(P.k).getUTCDay()];
+  const items=APPTS.map(a=>({t:minOf(a.starts_at),a}));
+  const covered=t=>APPTS.some(a=>a.status!=="cancelada"&&minOf(a.starts_at)<=t&&t<minOf(a.starts_at)+((Date.parse(a.ends_at)-Date.parse(a.starts_at))/6e4));
+  if(H)for(let t=H[0];t<H[1];t+=STEP){
+    if(covered(t))continue;
+    const bl=BLOCKS.find(b=>minOf(b.starts_at)<=t&&t<minOf(b.starts_at)+(Date.parse(b.ends_at)-Date.parse(b.starts_at))/6e4);
+    items.push({t,free:!bl,bl});
+  }
+  items.sort((x,y)=>x.t-y.t||(x.a?-1:1));
+  $("agenda").innerHTML=items.map(it=>{
+    if(it.a){const a=it.a,s=SVCS.find(s=>s.id===a.service_id),ph=String(a.client_phone).replace(/\D/g,""),wa=ph.length===10?"57"+ph:ph;
+      const msg=`Hola ${a.client_name}, te escribimos de Barbería Dunga por tu cita de ${s?.name||"corte"} el ${fmt(P.k,{weekday:"long",day:"numeric",month:"long"})} a las ${hm(it.t)}.`;
+      return `<div class="ag cita ${esc(a.status)}"><time>${hm(it.t)}</time><span class="grow"><b>${esc(a.client_name)}</b><div class="small">${esc(s?.name||a.service_id)} · ${s?money(s.price):""} · ${esc(a.client_phone)}</div></span><span class="tag">${STATUS[a.status]||esc(a.status)}</span>
+      <div class="acts"><a class="btn o sm" href="https://wa.me/${esc(wa)}?text=${encodeURIComponent(msg)}">WhatsApp</a>
+      ${a.status==="reservada"?`<button class="btn sm" data-st="atendida" data-id="${esc(a.id)}">Atendida</button><button class="btn o sm" data-st="no_vino" data-id="${esc(a.id)}">No vino</button><button class="btn o sm" data-st="cancelada" data-id="${esc(a.id)}">Cancelar</button>`:`<button class="btn o sm" data-st="reservada" data-id="${esc(a.id)}">Deshacer</button>`}</div></div>`}
+    if(it.bl)return `<button class="ag block" data-unblock="${esc(it.bl.id)}"><time>${hm(it.t)}</time><span class="grow muted">Bloqueado</span><span class="tag">Desbloquear</span></button>`;
+    return `<button class="ag" data-block="${it.t}"><time>${hm(it.t)}</time><span class="grow">Libre</span><span class="tag">Bloquear</span></button>`;
+  }).join("")||`<div class="empty">Ese día la barbería está cerrada.</div>`;
+}
+async function refresh(){if(TAB==="rec")return refreshRec();await loadDay();render()}
+
+/* ---- recordatorios con un toque ---- */
+let TAB="agenda",RK=null,REM=[];
+const tomorrowKey=()=>keyOfU(new Date(dateOf(todayKey()).getTime()+864e5));
+function waOf(ph){ph=String(ph).replace(/\D/g,"");return ph.length===10?"57"+ph:ph}
+function remMsg(a){
+  const s=SVCS.find(s=>s.id===a.service_id),b=BARBERS.find(b=>b.id===a.barber_id),k=keyOfU(bog(Date.parse(a.starts_at)));
+  const cuando=k===todayKey()?"hoy":k===tomorrowKey()?"mañana":"el "+fmt(k,{weekday:"long",day:"numeric",month:"long"});
+  return `Hola ${a.client_name}, te recordamos tu cita en Barbería Dunga ${cuando} a las ${hm(minOf(a.starts_at))}: ${s?.name||"corte"}${conB(a.barber_id)}. Si no puedes venir, avísanos por aquí para darle la hora a otra persona. ¡Te esperamos!`;
+}
+async function loadRec(){
+  const {data,error}=await db.from("appointments").select("*").eq("status","reservada").gte("starts_at",toISO(RK,0)).lte("starts_at",toISO(RK,1439)).order("starts_at");
+  if(error){$("rSum").textContent="No se pudo cargar. Revisa la conexión.";return false}
+  REM=RK===todayKey()?data.filter(a=>Date.parse(a.starts_at)>Date.now()):data;
+  return true;
+}
+function renderRec(){
+  $("rDays").innerHTML=[[todayKey(),"Hoy"],[tomorrowKey(),"Mañana"]].map(([k,l])=>`<button class="chipd" data-rk="${k}" aria-pressed="${RK===k}">${l} · ${esc(fmt(k,{weekday:"short",day:"numeric"}).replace(".",""))}</button>`).join("");
+  const done=REM.filter(a=>a.reminded_at).length,n=REM.length;
+  $("rBar").style.width=n?`${done/n*100}%`:"0";
+  $("rSum").textContent=n?`${done} de ${n} recordados`:"";
+  $("rList").innerHTML=n?REM.map(a=>{const s=SVCS.find(s=>s.id===a.service_id),b=BARBERS.find(b=>b.id===a.barber_id);
+    return `<div class="ag rem ${a.reminded_at?"done":""}"><time>${hm(minOf(a.starts_at))}</time><span class="grow"><b>${esc(a.client_name)}</b><div class="small">${esc(s?.name||a.service_id)}${esc(conB(a.barber_id," · con "))} · ${esc(a.client_phone)}</div></span><span class="tag">${a.reminded_at?"Recordado":"Pendiente"}</span>
+    <div class="acts"><a class="btn sm${a.reminded_at?" o":""}" data-remind="${esc(a.id)}" href="https://wa.me/${esc(waOf(a.client_phone))}?text=${encodeURIComponent(remMsg(a))}">${a.reminded_at?"Recordar otra vez":"Recordar por WhatsApp"}</a>
+    ${a.reminded_at?`<button class="btn o sm" data-unremind="${esc(a.id)}">Quitar marca</button>`:""}</div></div>`}).join("")
+    :`<div class="empty">No hay citas pendientes ${RK===todayKey()?"por el resto de hoy":"para mañana"}.</div>`;
+}
+async function refreshRec(){if(await loadRec())renderRec();recCount()}
+async function recCount(){
+  const k=tomorrowKey();
+  const {count}=await db.from("appointments").select("id",{count:"exact",head:true}).eq("status","reservada").is("reminded_at",null).gte("starts_at",toISO(k,0)).lte("starts_at",toISO(k,1439));
+  $("recCnt").hidden=!count;$("recCnt").textContent=count||"";
+}
+function setTab(t){
+  TAB=t;
+  $("tAgenda").setAttribute("aria-selected",t==="agenda");$("tRec").setAttribute("aria-selected",t==="rec");
+  $("pAgenda").hidden=t!=="agenda";$("pRec").hidden=t!=="rec";
+  if(t==="rec"){RK??=tomorrowKey();refreshRec()}else refresh();
+}
+$("tAgenda").addEventListener("click",()=>setTab("agenda"));
+$("tRec").addEventListener("click",()=>setTab("rec"));
+$("pRec").addEventListener("click",async e=>{
+  const a=e.target.closest("[data-remind]"),u=e.target.closest("[data-unremind]"),c=e.target.closest("[data-rk]");
+  if(a){ // deja abrir WhatsApp y marca como recordado
+    const r=REM.find(x=>x.id===a.dataset.remind);if(!r)return;
+    const at=new Date().toISOString();
+    if(!r.reminded_at){r.reminded_at=at;renderRec()}
+    await db.from("appointments").update({reminded_at:at}).eq("id",r.id);
+    recCount();
+  }else if(u){
+    const r=REM.find(x=>x.id===u.dataset.unremind);if(!r)return;
+    r.reminded_at=null;renderRec();
+    await db.from("appointments").update({reminded_at:null}).eq("id",r.id);
+    recCount();
+  }else if(c){RK=c.dataset.rk;refreshRec()}
+});
+
+/* ---- aviso de citas nuevas: sonido, vibración y tarjeta ---- */
+const load=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let AC=null,soundOn=load("dunga-sonido",true),wake=null,lastSeen=null,unseen=0;
+const baseTitle=document.title;
+function unlock(){
+  try{AC??=new (window.AudioContext||window.webkitAudioContext)();AC.resume()}catch{}
+  $("sndBar").hidden=true;
+}
+function tone(){
+  if(!AC)return;
+  const t=AC.currentTime;
+  [[880,0],[1175,.16],[1568,.32],[880,1.1],[1175,1.26],[1568,1.42]].forEach(([f,d])=>{
+    const o=AC.createOscillator(),g=AC.createGain();
+    o.type="sine";o.frequency.value=f;
+    g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.4,t+d+.02);g.gain.exponentialRampToValueAtTime(.001,t+d+.6);
+    o.connect(g).connect(AC.destination);o.start(t+d);o.stop(t+d+.65);
+  });
+}
+function alertNew(){if(soundOn){tone();navigator.vibrate?.([300,120,300,120,300])}}
+async function keepAwake(){try{if(soundOn&&!wake&&navigator.wakeLock){wake=await navigator.wakeLock.request("screen");wake.addEventListener("release",()=>wake=null)}}catch{}}
+function sndLabel(){$("snd").textContent=`Sonido: ${soundOn?"sí":"no"}`}
+function badge(){document.title=unseen?`(${unseen}) ${baseTitle}`:baseTitle}
+function toast(a){
+  const s=SVCS.find(s=>s.id===a.service_id),b=BARBERS.find(b=>b.id===a.barber_id),d=bog(Date.parse(a.starts_at)),k=keyOfU(d);
+  const el=document.createElement("div");el.className="toast";
+  el.innerHTML=`<b>Nueva cita</b><div><strong>${esc(a.client_name)}</strong> · ${esc(s?.name||"Servicio")}</div>
+  <div class="small">${k===todayKey()?"Hoy":esc(fmt(k,{weekday:"long",day:"numeric",month:"long"}))} a las ${hm(minOf(a.starts_at))}${esc(conB(a.barber_id," · con "))}</div>
+  <div class="acts"><button class="btn sm" data-see="${esc(a.barber_id)}|${k}">Ver en la agenda</button><button class="btn o sm" data-close>Listo</button></div>`;
+  $("toasts").prepend(el);
+  unseen++;badge();
+}
+async function initSeen(){
+  const {data}=await db.from("appointments").select("created_at").order("created_at",{ascending:false}).limit(1);
+  lastSeen=data?.[0]?.created_at||"2000-01-01T00:00:00Z";
+}
+async function checkNew(){
+  if(!lastSeen)return;
+  const {data,error}=await db.from("appointments").select("*").gt("created_at",lastSeen).order("created_at");
+  if(error||!data?.length)return;
+  lastSeen=data[data.length-1].created_at;
+  const fresh=data.filter(a=>a.status==="reservada");
+  if(!fresh.length)return;
+  fresh.forEach(toast);
+  alertNew();
+}
+$("toasts").addEventListener("click",async e=>{
+  const t=e.target.closest("button");if(!t)return;
+  const card=t.closest(".toast");
+  if(t.dataset.see){const[b,k]=t.dataset.see.split("|");P.b=b;P.k=k;await refresh();scrollTo(0,0)}
+  card.remove();unseen=Math.max(0,unseen-1);badge();
+});
+$("sndOn").addEventListener("click",()=>{soundOn=true;save("dunga-sonido",true);sndLabel();unlock();tone();keepAwake()});
+$("snd").addEventListener("click",()=>{soundOn=!soundOn;save("dunga-sonido",soundOn);sndLabel();if(soundOn){unlock();tone();keepAwake()}else{wake?.release();wake=null}});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){keepAwake();checkNew()}});
+
+document.addEventListener("click",async e=>{
+  const t=e.target.closest("button");if(!t||t.closest("form"))return;
+  const d=t.dataset;
+  if(d.pb){P.b=d.pb;await refresh()}
+  else if(d.pd){P.k=d.pd;await refresh()}
+  else if(d.st){t.disabled=true;const {error}=await db.from("appointments").update({status:d.st}).eq("id",d.id);if(error){t.disabled=false;t.textContent="Error, reintenta";return}await refresh()}
+  else if(d.block){t.disabled=true;const m=+d.block;const {error}=await db.from("blocks").insert({barber_id:P.b,starts_at:toISO(P.k,m),ends_at:toISO(P.k,m+STEP)});if(error){t.disabled=false;t.querySelector(".tag").textContent="No se pudo";return}await refresh()}
+  else if(d.unblock){t.disabled=true;await db.from("blocks").delete().eq("id",d.unblock);await refresh()}
+  else if(t.id==="reload")await refresh();
+  else if(t.id==="out"){await db.auth.signOut();location.reload()}
+});
+
+$("fLogin").addEventListener("submit",async e=>{
+  e.preventDefault();
+  $("lBtn").disabled=true;$("lErr").textContent="";
+  const {error}=await db.auth.signInWithPassword({email:$("lEmail").value.trim(),password:$("lPass").value});
+  $("lBtn").disabled=false;
+  if(error){$("lErr").textContent="Correo o contraseña incorrectos.";return}
+  $("lPass").value="";
+  boot();
+});
+
+async function boot(){
+  const {data:{session}}=await db.auth.getSession();
+  if(!session){show("vLogin");return}
+  $("out").hidden=false;
+  try{await loadCatalog()}catch(err){
+    show("vMsg");
+    $("vMsg").textContent=err.message==="noStaff"?"Esta cuenta no tiene permiso para el panel. Pídele al dueño que la agregue como barbero.":"No se pudo conectar. Revisa internet y vuelve a abrir el panel.";
+    return}
+  show("vPanel");
+  $("snd").hidden=false;sndLabel();
+  if(DEMO){
+    $("out").hidden=true;$("demoNote").hidden=false;
+    setTimeout(()=>{db.newBooking();checkNew()},15000);
+    setInterval(()=>db.newBooking(),60000);
+  }
+  if(!AC)$("sndBar").hidden=false;
+  await initSeen();
+  await refresh();
+  recCount();
+}
+boot();
+setInterval(async()=>{if($("vPanel").hidden)return;await checkNew();if(!document.hidden)refresh()},20000);
+}
+}
+</script>
+</body>
+</html>
