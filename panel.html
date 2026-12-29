@@ -119,6 +119,7 @@ label.chk input{min-height:0;width:22px;height:22px;accent-color:var(--blue)}
 input[type=date],input[type=time]{color-scheme:dark}
 .an .big2{grid-column:1/-1;border-color:#3ddc84}.an .big2 b{font-size:36px;color:#3ddc84}
 .top li button{min-height:36px}
+.stars{color:#ffc94d;letter-spacing:1px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -171,6 +172,7 @@ input[type=date],input[type=time]{color-scheme:dark}
     <p class="muted small" id="pSum"></p>
     <div class="agenda" id="agenda"></div>
     <p class="muted small">Toca una hora libre para agregar una cita (el que llega sin reservar) o para bloquearla. Las citas nuevas aparecen solas cada 20 segundos.</p>
+    <div id="waitBox"></div>
   </div>
   <div id="pRec" hidden>
     <h1>Recordatorios</h1>
@@ -201,6 +203,9 @@ input[type=date],input[type=time]{color-scheme:dark}
     <div class="agenda" id="cLost"></div>
     <div class="lbl">Todos los clientes <span id="cAllN"></span></div>
     <div class="agenda" id="cAll"></div>
+    <div class="lbl" style="margin-top:28px">Reseñas <span id="rvAvg"></span></div>
+    <p class="small muted">Los clientes califican desde "Mis citas" después del corte. Si una no te gusta, la puedes esconder de la página.</p>
+    <div class="agenda" id="rvList"></div>
   </div>
   <div id="pSet" hidden>
     <h1>Ajustes</h1>
@@ -209,6 +214,9 @@ input[type=date],input[type=time]{color-scheme:dark}
     <div id="sList"></div>
     <div class="lbl">Agregar un servicio nuevo</div>
     <form class="set" id="sNew"><label class="nm">Nombre<input name="name" maxlength="40" placeholder="Ej: Corte + cejas" required></label><label>Precio<input name="price" type="number" inputmode="numeric" min="0" step="500" required></label><label>Duración<select name="minutes"><option value="15">15 min</option><option value="20">20 min</option><option value="30" selected>30 min</option><option value="40">40 min</option><option value="45">45 min</option><option value="60">60 min</option><option value="90">90 min</option><option value="120">120 min</option></select></label><label>Tipo<select name="category"><option>Cortes</option><option>Barba</option><option>Otros</option></select></label><span class="sv"><button class="btn sm" type="submit">Agregar servicio</button> <span class="small muted" data-ok></span></span></form>
+    <div class="lbl">Promociones (salen en la página de clientes)</div>
+    <div id="prList"></div>
+    <form class="set" id="prNew"><label class="nm">Título<input name="title" maxlength="60" placeholder="Ej: Martes de cejas" required></label><label class="nm">Detalle<input name="detail" maxlength="160" placeholder="Ej: cejas a mitad de precio con tu corte"></label><label>Día<select name="weekday"></select></label><span class="sv"><button class="btn sm" type="submit">Agregar promoción</button> <span class="small muted" data-ok></span></span></form>
     <div class="lbl">Horario de la semana</div>
     <div id="hList"></div>
     <p class="small muted">Usa horas en punto o y media. Para cerrar un solo día o irte de vacaciones, usa los botones de la Agenda.</p>
@@ -264,6 +272,9 @@ function mockDb(){
     if(d===1)T.expenses.push({id:uid(),spent_on:k,concept:"Arriendo del local",amount:400000,created_at:old});
     if(d===10)T.expenses.push({id:uid(),spent_on:k,concept:"Luz y agua",amount:85000,created_at:old});
     if(wd(k)===1)T.expenses.push({id:uid(),spent_on:k,concept:"Cuchillas y productos",amount:35000,created_at:old});}
+  T.promos=[{id:uid(),title:"Martes de cejas",detail:"Cejas y diseño a mitad de precio con cualquier corte.",weekday:2,active:true,sort:1},{id:uid(),title:"Niños entre semana",detail:"Corte niño a $10.000 de lunes a jueves antes de las 3:00 p. m.",weekday:null,active:true,sort:2}];
+  T.reviews=[["Carlos",5,"Excelente el fade, muy puntual.",2],["Jhon",5,"El mejor barbero de Caucasia.",5],["Sebastián",4,"Buen corte, a veces toca esperar un poquito.",9],["Brayan",2,"Llegué a la hora y me tocó esperar 20 minutos.",14]].map(([client_name,rating,comment,d])=>({id:uid(),appointment_id:uid(),client_name,rating,comment,visible:true,created_at:new Date(now-d*864e5).toISOString()}));
+  T.waitlist=[[0,"Camilo","3005559911","fade"],[1,"Andrés F.","3005559912","clasico"],[1,"Óscar","3005559913","cb"]].map(([d,client_name,client_phone,service_id],i)=>({id:uid(),day:kOf(now+d*864e5),client_name,client_phone,service_id,contacted_at:null,created_at:new Date(now-(3-i)*36e5).toISOString()}));
   // historial de ejemplo del último año, para la pestaña Análisis
   for(let i=-370;i<-1;i++){const k=kOf(now+i*864e5),[o,c]=H(k);
     for(const b of T.barbers)for(let m=o;m<c;m+=30){if(r()<.3){const s=T.services[r()*T.services.length|0],o2=i<-45&&r()<.1?OLD[r()*OLD.length|0]:null;if(m+s.minutes<=c&&free(k,b.id,m,s.minutes))add(k,b.id,m,s,old,o2?.[0],o2?.[1])}}}
@@ -336,7 +347,7 @@ const svcName=id=>SVCS.find(s=>s.id===id)?.name||id;
 const priceOf=a=>a.price??(SVCS.find(s=>s.id===a.service_id)?.price||0);
 const MINE=new Set(); // citas que agregó el barbero (no suenan como "nueva")
 
-let SVCS=[],BARBERS=[],HOURS=[],APPTS=[],BLOCKS=[];
+let SVCS=[],BARBERS=[],HOURS=[],APPTS=[],BLOCKS=[],WAIT=[];
 const conB=(id,sep=" con ")=>BARBERS.length===1?"":sep+(BARBERS.find(b=>b.id===id)?.name||"tu barbero");
 let P={b:null,k:todayKey()};
 
@@ -361,6 +372,7 @@ async function loadDay(){
   ]);
   if(a.error||b.error){$("pSum").textContent="No se pudo cargar la agenda. Revisa la conexión y toca Actualizar.";return}
   APPTS=a.data;BLOCKS=b.data;
+  const w=await db.from("waitlist").select("*").eq("day",P.k).order("created_at");WAIT=w.error?[]:(w.data||[]);
 }
 function render(){
   $("pBarbBox").hidden=BARBERS.length<2;
@@ -379,6 +391,10 @@ function render(){
   const off=BLOCKS.find(b=>b.reason==="Día libre");
   $("offBox").innerHTML=off?`<div class="off"><span><b>Día libre</b><br><span class="small muted">Los clientes no pueden reservar este día.</span></span><button class="btn o sm" data-dact="reopen" data-id="${esc(off.id)}">Abrir el día otra vez</button></div>`:"";
   $("dayOff").hidden=!!off||!HOURS[dow(P.k)]||P.k<todayKey();
+  $("waitBox").innerHTML=WAIT.length?`<div class="lbl">Lista de espera de este día (${WAIT.length})</div><p class="small muted">Si se libera una hora, avísales. El primero que se anotó va primero.</p><div class="agenda">${WAIT.map(w=>{
+    const msg=`Hola ${String(w.client_name).split(" ")[0]}, te escribimos de Barbería Dunga: se liberó una hora el ${longD(P.k)}. ¿Te la separamos? Reserva aquí: ${SITE}`;
+    return `<div class="ag rem ${w.contacted_at?"done":""}"><span class="grow"><b>${esc(w.client_name)}</b><div class="small">${w.service_id?esc(svcName(w.service_id)):"Cualquier servicio"} · ${esc(w.client_phone)}</div></span><span class="tag">${w.contacted_at?"Ya le escribiste":"Esperando"}</span>
+    <div class="acts"><a class="btn sm${w.contacted_at?" o":""}" data-wcontact="${esc(w.id)}" href="https://wa.me/${esc(waOf(w.client_phone))}?text=${encodeURIComponent(msg)}">${w.contacted_at?"Escribirle otra vez":"Avisar por WhatsApp"}</a><button class="btn o sm" data-wdel="${esc(w.id)}">Quitar de la lista</button></div></div>`}).join("")}</div>`:"";
   const H=HOURS[dateOf(P.k).getUTCDay()];
   const items=APPTS.map(a=>({t:minOf(a.starts_at),a}));
   const covered=t=>APPTS.some(a=>a.status!=="cancelada"&&minOf(a.starts_at)<=t&&t<minOf(a.starts_at)+((Date.parse(a.ends_at)-Date.parse(a.starts_at))/6e4));
@@ -585,6 +601,8 @@ document.addEventListener("click",async e=>{
     if(error){t.disabled=false;t.textContent="Error, reintenta";return}await refresh()}
   else if(d.slot)slotDlg(+d.slot);
   else if(d.delexp){t.disabled=true;await db.from("expenses").delete().eq("id",d.delexp);loadAn()}
+  else if(d.wdel){t.disabled=true;await db.from("waitlist").delete().eq("id",d.wdel);await refresh()}
+  else if(d.rvtog){const r=REVS.find(x=>x.id===d.rvtog);if(!r)return;t.disabled=true;const vis=r.visible===false;const {error}=await db.from("reviews").update({visible:vis}).eq("id",r.id);if(!error)r.visible=vis;renderRevs()}
   else if(t.id==="addAp")addDlg();
   else if(t.id==="dayOff")offDlg();
   else if(t.id==="vac")vacDlg();
@@ -722,6 +740,7 @@ async function loadCli(){
   }
   CLI=[...m.values()].sort((a,b)=>b.visits-a.visits||b.spent-a.spent);
   renderCli();
+  loadRevs();
 }
 function cliRow(c,lost){
   const fav=Object.entries(c.svc).sort((a,b)=>b[1]-a[1])[0],sent=NV[c.ph],first=c.name.split(" ")[0];
@@ -761,6 +780,7 @@ function renderSet(){
   $("hList").innerHTML=[1,2,3,4,5,6,0].map(i=>{const h=HOURS[i];
     return `<div class="hrow" data-wd="${i}"><b>${DAYN[i]}</b><input type="time" step="1800" aria-label="${DAYN[i]}: abre" value="${h?v(h[0]):"09:00"}"${h?"":" disabled"}><input type="time" step="1800" aria-label="${DAYN[i]}: cierra" value="${h?v(h[1]):"20:00"}"${h?"":" disabled"}><label class="chk"><input type="checkbox"${h?"":" checked"}> Cerrado</label></div>`}).join("");
   $("hMsg").textContent="";
+  loadPromosSet();
 }
 $("tSet").addEventListener("click",()=>setTab("set"));
 $("hList").addEventListener("change",e=>{const r=e.target.closest(".hrow");if(r&&e.target.type==="checkbox")r.querySelectorAll("input[type=time]").forEach(i=>i.disabled=e.target.checked)});
@@ -798,6 +818,50 @@ document.addEventListener("submit",async e=>{
     const {error}=await db.from("expenses").insert(v);
     if(error){$("eMsg").textContent=sqlHint(error);return}
     $("eC").value="";$("eA").value="";$("eMsg").textContent="Anotado ✓";loadAn();
+  }
+});
+
+/* ---- lista de espera: marcar a quién ya se le escribió ---- */
+$("pAgenda").addEventListener("click",async e=>{const a=e.target.closest("a[data-wcontact]");if(!a)return;
+  const w=WAIT.find(x=>x.id===a.dataset.wcontact);if(!w||w.contacted_at)return;
+  w.contacted_at=new Date().toISOString();await db.from("waitlist").update({contacted_at:w.contacted_at}).eq("id",w.id);setTimeout(render,400)});
+
+/* ---- reseñas ---- */
+let REVS=[];
+const stars=n=>"★".repeat(n)+"☆".repeat(5-n);
+async function loadRevs(){
+  const {data,error}=await db.from("reviews").select("*").order("created_at",{ascending:false}).limit(60);
+  if(error){$("rvAvg").textContent="";$("rvList").innerHTML=`<div class="empty">Para ver las reseñas falta correr el archivo clientes.sql en Supabase.</div>`;return}
+  REVS=data||[];renderRevs();
+}
+function renderRevs(){
+  const vis=REVS.filter(r=>r.visible!==false),avg=vis.length?vis.reduce((t,r)=>t+r.rating,0)/vis.length:0;
+  $("rvAvg").textContent=vis.length?`· ${avg.toFixed(1)} de 5 (${vis.length})`:"";
+  $("rvList").innerHTML=REVS.length?REVS.map(r=>`<div class="ag rem ${r.visible===false?"done":""}"><span class="grow"><span class="stars">${stars(r.rating)}</span> <b>${esc(r.client_name||"Cliente")}</b><div class="small">${esc(r.comment||"(sin comentario)")}</div><div class="small muted">${esc(fmt(kOfMs(Date.parse(r.created_at)),{day:"numeric",month:"short"}))}</div></span><span class="tag">${r.visible===false?"Escondida":"Se ve en la página"}</span><div class="acts" style="padding-left:0"><button class="btn o sm" data-rvtog="${esc(r.id)}">${r.visible===false?"Mostrar":"Esconder"}</button></div></div>`).join(""):`<div class="empty">Todavía no hay reseñas. Los clientes califican desde "Mis citas" después del corte.</div>`;
+}
+
+/* ---- promociones ---- */
+const dayOpts=v=>`<option value=""${v==null?" selected":""}>Todos los días</option>`+[1,2,3,4,5,6,0].map(i=>`<option value="${i}"${v===i?" selected":""}>Solo ${DAYN[i].toLowerCase()}</option>`).join("");
+async function loadPromosSet(){
+  $("prNew").elements.weekday.innerHTML=dayOpts(null);
+  const {data,error}=await db.from("promos").select("*").order("sort");
+  if(error){$("prList").innerHTML=`<div class="empty">Para las promociones falta correr el archivo clientes.sql en Supabase.</div>`;return}
+  $("prList").innerHTML=(data||[]).map(p=>`<form class="set${p.active?"":" off2"}" data-prid="${esc(p.id)}"><label class="nm">Título<input name="title" value="${esc(p.title)}" maxlength="60" required></label><label class="nm">Detalle<input name="detail" value="${esc(p.detail)}" maxlength="160"></label><label>Día<select name="weekday">${dayOpts(p.weekday)}</select></label><label class="chk"><input type="checkbox" name="active"${p.active?" checked":""}> Se muestra a los clientes</label><span class="sv"><button class="btn sm" type="submit">Guardar</button> <button class="btn o sm" type="button" data-prdel="${esc(p.id)}">Borrar</button> <span class="small muted" data-ok></span></span></form>`).join("")||`<p class="small muted">Todavía no hay promociones.</p>`;
+}
+$("prList").addEventListener("click",async e=>{const b=e.target.closest("[data-prdel]");if(!b)return;b.disabled=true;await db.from("promos").delete().eq("id",b.dataset.prdel);loadPromosSet()});
+document.addEventListener("submit",async e=>{
+  const f=e.target,g=n=>f.elements[n],wd=v=>v===""?null:+v;
+  if(f.dataset.prid){e.preventDefault();const ok=f.querySelector("[data-ok]");
+    const v={title:g("title").value.trim(),detail:g("detail").value.trim(),weekday:wd(g("weekday").value),active:g("active").checked};
+    if(!v.title){ok.textContent="Escribe el título.";return}
+    ok.textContent="Guardando…";const {error}=await db.from("promos").update(v).eq("id",f.dataset.prid);
+    ok.textContent=error?"No se pudo guardar.":"Guardado ✓";f.classList.toggle("off2",!v.active);
+  }else if(f.id==="prNew"){e.preventDefault();const ok=f.querySelector("[data-ok]");
+    const v={title:g("title").value.trim(),detail:g("detail").value.trim(),weekday:wd(g("weekday").value),active:true,sort:Math.floor(Date.now()/1000)%1e9};
+    if(!v.title)return;ok.textContent="Guardando…";
+    const {error}=await db.from("promos").insert(v);
+    if(error){ok.textContent=/policy|permission|relation|schema cache/i.test(error.message||"")?"Falta correr el archivo clientes.sql en Supabase.":"No se pudo guardar.";return}
+    f.reset();await loadPromosSet();f.querySelector("[data-ok]").textContent="Promoción agregada ✓";
   }
 });
 
